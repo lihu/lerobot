@@ -221,8 +221,9 @@ class OpenCVCamera(Camera):
 
         success = self.videocapture.set(cv2.CAP_PROP_FPS, float(self.fps))
         actual_fps = self.videocapture.get(cv2.CAP_PROP_FPS)
-        # Use math.isclose for robust float comparison
-        if not success or not math.isclose(self.fps, actual_fps, rel_tol=1e-3):
+        # Use math.isclose for robust float comparison with both relative and absolute tolerance
+        # Allow up to 6fps difference to handle cases where cameras can't reach exact fps
+        if not success or not math.isclose(self.fps, actual_fps, rel_tol=0.2, abs_tol=6.0):
             raise RuntimeError(f"{self} failed to set fps={self.fps} ({actual_fps=}).")
 
     def _validate_width_and_height(self) -> None:
