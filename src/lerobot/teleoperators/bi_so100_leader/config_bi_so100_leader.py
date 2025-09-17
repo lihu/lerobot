@@ -24,3 +24,7 @@ from ..config import TeleoperatorConfig
 class BiSO100LeaderConfig(TeleoperatorConfig):
     left_arm_port: str
     right_arm_port: str
+
+    # Optional
+    left_arm_use_degrees: bool = False
+    right_arm_use_degrees: bool = False

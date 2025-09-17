@@ -17,8 +17,8 @@
 import logging
 from functools import cached_property
 
-from lerobot.teleoperators.so100_leader.config_so100_leader import SO100LeaderConfig
-from lerobot.teleoperators.so100_leader.so100_leader import SO100Leader
+from lerobot.teleoperators.so101_leader.config_so101_leader import SO101LeaderConfig
+from lerobot.teleoperators.so101_leader.so101_leader import SO101Leader
 
 from ..teleoperator import Teleoperator
 from .config_bi_so100_leader import BiSO100LeaderConfig
@@ -39,20 +39,22 @@ class BiSO100Leader(Teleoperator):
         super().__init__(config)
         self.config = config
 
-        left_arm_config = SO100LeaderConfig(
+        left_arm_config = SO101LeaderConfig(
             id=f"{config.id}_left" if config.id else None,
             calibration_dir=config.calibration_dir,
             port=config.left_arm_port,
+            use_degrees=config.left_arm_use_degrees,
         )
 
-        right_arm_config = SO100LeaderConfig(
+        right_arm_config = SO101LeaderConfig(
             id=f"{config.id}_right" if config.id else None,
             calibration_dir=config.calibration_dir,
             port=config.right_arm_port,
+            use_degrees=config.right_arm_use_degrees,
         )
 
-        self.left_arm = SO100Leader(left_arm_config)
-        self.right_arm = SO100Leader(right_arm_config)
+        self.left_arm = SO101Leader(left_arm_config)
+        self.right_arm = SO101Leader(right_arm_config)
 
     @cached_property
     def action_features(self) -> dict[str, type]:
