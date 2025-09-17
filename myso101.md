@@ -1,0 +1,1 @@
+/Users/corelab2/repo/script_and_doc/technotes/myso101.md
