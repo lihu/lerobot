@@ -383,7 +383,11 @@ class OpenCVCamera(Camera):
         3. Sets new_frame_event to notify listeners
 
         Stops on DeviceNotConnectedError, logs other errors and continues.
+        After MAX_CONSECUTIVE_FAILURES consecutive failures, the thread stops.
         """
+        MAX_CONSECUTIVE_FAILURES = 10
+        consecutive_failures = 0
+        
         while not self.stop_event.is_set():
             try:
                 color_image = self.read()
@@ -391,11 +395,30 @@ class OpenCVCamera(Camera):
                 with self.frame_lock:
                     self.latest_frame = color_image
                 self.new_frame_event.set()
+                
+                # Reset failure counter on success
+                consecutive_failures = 0
 
             except DeviceNotConnectedError:
                 break
             except Exception as e:
-                logger.warning(f"Error reading frame in background thread for {self}: {e}")
+                consecutive_failures += 1
+                logger.warning(
+                    f"Error reading frame in background thread for {self}: {e} "
+                    f"(consecutive failures: {consecutive_failures}/{MAX_CONSECUTIVE_FAILURES})"
+                )
+                
+                # Stop thread if too many consecutive failures
+                if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+                    logger.error(
+                        f"{self} background read thread stopping due to "
+                        f"{MAX_CONSECUTIVE_FAILURES} consecutive failures. "
+                        f"Camera may be disconnected or malfunctioning."
+                    )
+                    break
+                    
+                # Short delay to avoid tight loop on persistent errors
+                time.sleep(0.05)
 
     def _start_read_thread(self) -> None:
         """Starts or restarts the background read thread if it's not running."""

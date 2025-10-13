@@ -102,7 +102,7 @@ class TeleoperateConfig:
 def teleop_loop(
     teleop: Teleoperator, robot: Robot, fps: int, display_data: bool = False, duration: float | None = None
 ):
-    display_len = max(len(key) for key in robot.action_features)
+    display_len = max((len(key) for key in robot.action_features), default=10)
     start = time.perf_counter()
     while True:
         loop_start = time.perf_counter()

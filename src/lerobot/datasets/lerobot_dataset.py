@@ -15,6 +15,7 @@
 # limitations under the License.
 import contextlib
 import logging
+import os
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -917,15 +918,61 @@ class LeRobotDataset(torch.utils.data.Dataset):
 
         # Clean up image files for the current episode buffer
         if self.image_writer is not None:
+            # Wait for any pending image writes to complete
+            self._wait_image_writer()
+            
             for cam_key in self.meta.camera_keys:
                 img_dir = self._get_image_file_path(
                     episode_index=episode_index, image_key=cam_key, frame_index=0
                 ).parent
                 if img_dir.is_dir():
-                    shutil.rmtree(img_dir)
+                    self._robust_rmtree(img_dir)
 
         # Reset the buffer
         self.episode_buffer = self.create_episode_buffer()
+
+    def _robust_rmtree(self, path: Path, max_retries: int = 3, retry_delay: float = 0.1) -> None:
+        """
+        Robustly remove a directory tree, handling common issues on macOS and other systems.
+        
+        Args:
+            path: Directory path to remove
+            max_retries: Maximum number of retry attempts
+            retry_delay: Delay between retries in seconds
+        """
+        import time
+        import logging
+        
+        for attempt in range(max_retries + 1):
+            try:
+                if path.exists():
+                    shutil.rmtree(path)
+                return  # Success
+            except OSError as e:
+                if attempt == max_retries:
+                    # Final attempt failed, log error but don't crash
+                    logging.warning(
+                        f"Failed to remove directory {path} after {max_retries + 1} attempts. "
+                        f"Last error: {e}. This may cause issues with file cleanup."
+                    )
+                    return
+                
+                # Wait before retry
+                time.sleep(retry_delay)
+                retry_delay *= 2  # Exponential backoff
+                
+                # Try to make files writable in case they're read-only
+                try:
+                    if path.exists():
+                        for root, dirs, files in os.walk(path):
+                            for name in files:
+                                file_path = Path(root) / name
+                                file_path.chmod(0o666)
+                            for name in dirs:
+                                dir_path = Path(root) / name
+                                dir_path.chmod(0o777)
+                except (OSError, PermissionError):
+                    pass  # Ignore permission errors during cleanup
 
     def start_image_writer(self, num_processes: int = 0, num_threads: int = 4) -> None:
         if isinstance(self.image_writer, AsyncImageWriter):

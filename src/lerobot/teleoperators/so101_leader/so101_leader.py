@@ -73,10 +73,17 @@ class SO101Leader(Teleoperator):
 
         self.bus.connect()
         if not self.is_calibrated and calibrate:
-            logger.info(
-                "Mismatch between calibration values in the motor and the calibration file or no calibration file found"
-            )
-            self.calibrate()
+            logger.info(f"Calibration file exists: {bool(self.calibration)}")
+            logger.info(f"Calibration file path: {self.calibration_fpath}")
+            if self.calibration:
+                # Force write calibration file to motors to match
+                logger.info(f"Writing calibration file associated with the id {self.id} to the motors")
+                self.bus.write_calibration(self.calibration)
+            else:
+                logger.info(
+                    "Mismatch between calibration values in the motor and the calibration file or no calibration file found"
+                )
+                self.calibrate()
 
         self.configure()
         logger.info(f"{self} connected.")
